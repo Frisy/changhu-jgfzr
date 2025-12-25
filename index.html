@@ -1,0 +1,2116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全机构看板管理 - 机构负责人平台</title>
+  <!-- 引入外部资源 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  
+  <style>
+    /* 全局基础样式 */
+    body { font-family: "微软雅黑", "思源黑体", sans-serif; background-color: #f5f7fa; color: #333; margin: 0; padding: 0; }
+    .btn-primary { background-color: #1890FF; border-color: #1890FF; }
+    .btn-primary:hover { background-color: #096DD9; border-color: #096DD9; }
+    .btn-outline-secondary { border-color: #ddd; color: #666; }
+    .btn-outline-secondary:hover { background-color: #f5f5f5; border-color: #ccc; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .card-header { background: #fff; border-bottom: 1px solid #f0f0f0; border-radius: 12px 12px 0 0; padding: 15px 20px; font-weight: 600; font-size: 15px; }
+    .card-body { padding: 20px; }
+    .badge { font-size: 12px; }
+
+    /* 布局样式 */
+    .app-container { display: flex; min-height: 100vh; }
+    /* 侧边导航（机构负责人版） */
+    .sidebar { width: 220px; background: #fff; box-shadow: 1px 0 2px rgba(0,0,0,0.05); padding: 20px 0; flex-shrink: 0; }
+    .sidebar-logo { text-align: center; padding: 0 20px 20px; border-bottom: 1px solid #f0f0f0; margin-bottom: 20px; }
+    .sidebar-logo img { height: 40px; margin-bottom: 8px; }
+    .sidebar-logo h3 { font-size: 16px; color: #1890FF; font-weight: 600; margin: 0; }
+    .nav-menu { list-style: none; padding: 0; margin: 0; }
+    .nav-item { margin-bottom: 4px; }
+    .nav-link { display: flex; align-items: center; padding: 12px 20px; color: #666; text-decoration: none; font-size: 14px; border-left: 3px solid transparent; }
+    .nav-link:hover, .nav-link.active { color: #1890FF; background-color: #f0f7ff; border-left: 3px solid #1890FF; }
+    .nav-link i { font-size: 18px; margin-right: 12px; width: 20px; text-align: center; }
+    .nav-group-title { padding: 15px 20px 5px; font-size: 12px; color: #999; font-weight: 500; }
+
+    /* 主内容区 */
+    .main-content { flex: 1; padding: 20px; overflow-y: auto; }
+    /* 顶部导航 */
+    .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .page-title { font-size: 20px; font-weight: 600; color: #333; margin: 0; }
+    .user-info { display: flex; align-items: center; }
+    .notification { position: relative; margin-right: 20px; cursor: pointer; }
+    .notification i { font-size: 20px; color: #666; }
+    .notification-badge { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; background: #FF4D4F; color: #fff; border-radius: 50%; font-size: 12px; text-align: center; line-height: 18px; }
+    .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: #1890FF; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; margin-right: 10px; }
+    .user-name { font-size: 14px; font-weight: 500; }
+
+    /* 通用看板样式 */
+    .kanban-header { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; margin-bottom: 20px; padding: 15px; background-color: #f8f9fa; border-radius: 8px; }
+    .kanban-filter-group { flex: 1; min-width: 150px; }
+    .kanban-filter-group label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 14px; }
+    .kanban-filter-group select, .kanban-filter-group input { width: 100%; }
+    .kanban-action-group { display: flex; gap: 10px; align-self: flex-end; }
+
+    /* 服务对象看板专属样式 */
+    .object-kanban-container { display: flex; gap: 25px; height: calc(100vh - 280px); }
+    .region-list { flex: 1; min-width: 220px; max-width: 300px; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); overflow-y: auto; }
+    .region-item { margin-bottom: 20px; }
+    .region-title { font-weight: 700; font-size: 16px; color: #1890FF; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e6f7ff; }
+    .object-item { padding: 14px; margin-bottom: 10px; border-radius: 8px; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; background: #fafafa; }
+    .object-item:hover { background-color: #f0f7ff; border-color: #1890FF; transform: translateX(4px); box-shadow: 0 4px 12px rgba(24,144,255,0.15); }
+    .object-item.selected { background-color: #e6f7ff; border-color: #1890FF; box-shadow: 0 4px 12px rgba(24,144,255,0.25); }
+    .object-item[data-object-id] { position: relative; }
+    .object-item.normal { border-left: 5px solid #52C41A; }
+    .object-item.paused { border-left: 5px solid #FAAD14; }
+    .object-item.deceased { border-left: 5px solid #FF4D4F; }
+    .object-item.transferred { border-left: 5px solid #999; }
+    .object-info { font-size: 14px; }
+    .object-name { font-weight: 700; font-size: 15px; }
+    .object-status-tag { margin-left: 8px; font-size: 12px; padding: 3px 8px; }
+
+    /* 时间轴日历视图样式 */
+    .calendar-view { flex: 3; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); overflow: auto; }
+    .calendar-legend { display: flex; gap: 30px; padding: 16px 20px; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 8px; margin-bottom: 20px; font-size: 14px; font-weight: 500; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .legend-item { display: flex; align-items: center; gap: 10px; }
+    .legend-color { width: 28px; height: 28px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .legend-color.completed { background-color: #52C41A; }
+    .legend-color.expired { background-color: #FF4D4F; }
+    .legend-color.unstarted { background-color: #d9d9d9; }
+    
+    /* 时间轴表格 */
+    .timeline-calendar { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .timeline-calendar th, .timeline-calendar td { border: 1px solid #e8e8e8; padding: 0; position: relative; }
+    .timeline-header-row { background: linear-gradient(135deg, #e6f7ff 0%, #bae7ff 100%); }
+    .timeline-header-row th { padding: 12px 8px; font-weight: 700; font-size: 14px; color: #1890FF; text-align: center; position: sticky; top: 0; z-index: 20; background: linear-gradient(135deg, #e6f7ff 0%, #bae7ff 100%); }
+    .timeline-time-col { width: 120px; min-width: 120px; background: #fafafa; padding: 8px 12px; font-weight: 600; font-size: 13px; color: #666; text-align: right; border-right: 2px solid #e6f7ff; position: sticky; left: 0; z-index: 15; }
+    .timeline-object-col { width: 150px; min-width: 150px; background: #fafafa; padding: 8px 12px; font-weight: 600; font-size: 14px; color: #333; text-align: left; border-right: 2px solid #e6f7ff; position: sticky; left: 120px; z-index: 15; }
+    .timeline-date-col { min-width: 50px; width: 50px; text-align: center; font-weight: 600; font-size: 13px; color: #333; }
+    .timeline-time-cell { height: 40px; background: #fafafa; }
+    .timeline-object-cell { height: 60px; background: #fff; vertical-align: middle; }
+    .timeline-date-cell { height: 50px; background: #fff; }
+    
+    /* 时间块样式 */
+    .time-block { position: absolute; left: 3px; right: 3px; border-radius: 8px; cursor: pointer; overflow: hidden; font-size: 12px; font-weight: 600; padding: 6px 8px; transition: all 0.3s; border: 2px solid rgba(255,255,255,0.8); box-shadow: 0 3px 8px rgba(0,0,0,0.2); z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; line-height: 1.5; min-height: 60px; }
+    .time-block.unstarted { background-color: #f0f0f0; color: #8c8c8c; border-color: #d9d9d9; }
+    .time-block.expired { background-color: #ff7875; color: #fff; border-color: #ff4d4f; font-weight: 700; box-shadow: 0 3px 10px rgba(255,77,79,0.5); }
+    .time-block.completed { background-color: #73d13d; color: #fff; border-color: #52c41a; box-shadow: 0 3px 10px rgba(82,196,26,0.5); }
+    .time-block:hover { transform: scale(1.08); z-index: 25; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+    .time-block .block-caregiver { font-size: 14px; font-weight: 700; margin-bottom: 4px; white-space: nowrap; }
+    .time-block .block-object { font-size: 12px; opacity: 0.95; margin-bottom: 3px; white-space: nowrap; }
+    .time-block .block-duration { font-size: 11px; opacity: 0.9; white-space: nowrap; }
+    
+    /* 悬停提示框 */
+    .task-tooltip { 
+      position: absolute; 
+      background: rgba(0,0,0,0.85); 
+      color: #fff; 
+      padding: 12px 16px; 
+      border-radius: 8px; 
+      font-size: 13px; 
+      z-index: 1000; 
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+      font-weight: 500;
+      line-height: 1.6;
+    }
+    .task-tooltip::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: rgba(0,0,0,0.85);
+    }
+
+    .summary-section { margin-top: 20px; background: #fff; border-radius: 8px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .summary-title { font-weight: 600; margin-bottom: 10px; font-size: 14px; }
+    .summary-table { width: 100%; border-collapse: collapse; }
+    .summary-table th, .summary-table td { border: 1px solid #f0f0f0; padding: 8px 10px; text-align: left; font-size: 13px; }
+    .summary-table th { background-color: #f8f9fa; font-weight: 500; }
+    .summary-value.over { color: #FF4D4F; font-weight: 600; }
+    .summary-value.equal { color: #FAAD14; font-weight: 600; }
+    .summary-value.normal { color: #333; font-weight: 600; }
+    
+    /* 表格样式优化 */
+    #objectListTable { font-size: 13px; }
+    #objectListTable thead th { background-color: #f8f9fa; font-weight: 600; position: sticky; top: 0; z-index: 10; }
+    #objectListTable tbody tr:hover { background-color: #f5fafe; }
+    #objectListTable tbody tr.table-warning { background-color: #fff7e6; }
+    #objectListTable .badge { font-size: 11px; padding: 4px 8px; }
+
+    /* 护理员看板专属样式 */
+    .caregiver-kanban-container { display: flex; gap: 20px; height: calc(100vh - 200px); }
+    .leader-list { flex: 1; background: #fff; border-radius: 8px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow-y: auto; }
+    .leader-item { margin-bottom: 15px; }
+    .leader-title { font-weight: 600; font-size: 14px; color: #1890FF; margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid #f0f0f0; }
+    .caregiver-item { padding: 8px; margin-bottom: 5px; border-radius: 4px; cursor: pointer; transition: all 0.2s; }
+    .caregiver-item:hover { background-color: #f5fafe; }
+    .caregiver-info { font-size: 13px; display: flex; justify-content: space-between; }
+    .expand-btn { font-size: 11px; color: #1890FF; cursor: pointer; }
+
+    .caregiver-data-view { flex: 3; background: #fff; border-radius: 8px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow-y: auto; }
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th, .data-table td { border: 1px solid #f0f0f0; padding: 8px 10px; text-align: center; font-size: 13px; }
+    .data-table th { background-color: #f8f9fa; font-weight: 500; }
+    .load-ranking-section { margin-top: 20px; }
+    .ranking-list { list-style: none; padding: 0; margin: 0; }
+    .ranking-item { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+    .ranking-num { width: 20px; text-align: center; font-weight: 600; color: #1890FF; }
+    .ranking-name { flex: 1; margin-left: 10px; }
+    .ranking-value { font-weight: 600; color: #333; }
+
+    /* 运营总体看板专属样式 */
+    .operation-kanban-container { display: flex; gap: 20px; height: calc(100vh - 200px); }
+    .area-list { flex: 1; background: #fff; border-radius: 8px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow-y: auto; }
+    .area-item { padding: 8px; margin-bottom: 5px; border-radius: 4px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; }
+    .area-item:hover { background-color: #f5fafe; }
+    .area-checkbox { margin-right: 8px; }
+    .area-name { font-size: 13px; flex: 1; }
+    .area-tag { font-size: 11px; color: #fff; background-color: #FAAD14; padding: 2px 5px; border-radius: 3px; }
+
+    .area-data-view { flex: 3; background: #fff; border-radius: 8px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow-y: auto; }
+    .data-card-container { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 20px; }
+    .data-card { flex: 1; min-width: 200px; background: #fff; border: 1px solid #f0f0f0; border-radius: 8px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .data-card.area-card { cursor: pointer; transition: all 0.2s; }
+    .data-card.area-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-color: #1890FF; }
+    .data-card-header { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: #333; }
+    .data-card-value { font-size: 24px; font-weight: 600; color: #1890FF; margin-bottom: 5px; }
+    .data-card-desc { font-size: 12px; color: #666; }
+    .completion-rate { font-size: 18px; color: #52C41A; }
+
+    .total-summary-card { background-color: #e6f7ff; border-color: #91d5ff; }
+    .total-summary-card .data-card-header { color: #096dd9; }
+    .total-summary-card .data-card-value { color: #096dd9; }
+
+    .area-ranking-section { margin-top: 20px; }
+
+    /* 弹窗样式 */
+    .detail-modal .modal-dialog { max-width: 600px; }
+    .detail-modal .modal-body { padding: 20px; }
+    .detail-title { font-weight: 600; margin-bottom: 15px; font-size: 14px; }
+    .detail-table { width: 100%; border-collapse: collapse; }
+    .detail-table th, .detail-table td { border: 1px solid #f0f0f0; padding: 8px 10px; text-align: left; font-size: 13px; }
+    .detail-table th { background-color: #f8f9fa; font-weight: 500; }
+    
+    /* 标签页样式 */
+    .nav-tabs { border-bottom: 2px solid #f0f0f0; }
+    .nav-tabs .nav-link { border: 1px solid transparent; border-top-left-radius: 0.5rem; border-top-right-radius: 0.5rem; color: #666; padding: 10px 20px; }
+    .nav-tabs .nav-link:hover { border-color: #e9ecef #e9ecef #dee2e6; }
+    .nav-tabs .nav-link.active { color: #1890FF; background-color: #fff; border-color: #dee2e6 #dee2e6 #fff; border-top: 3px solid #1890FF; font-weight: 500; }
+    .nav-tabs .nav-link i { margin-right: 5px; }
+    .tab-content { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 侧边导航（机构负责人版） -->
+    <div class="sidebar">
+      <div class="sidebar-logo">
+        <img src="https://via.placeholder.com/80x40?text=居家长护" alt="系统Logo">
+        <h3>机构负责人工作平台</h3>
+      </div>
+      
+      <!-- 导航分组：看板管理（全机构） -->
+      <div class="nav-group-title">看板管理（全机构）</div>
+      <ul class="nav-menu">
+        <li class="nav-item">
+          <a href="数据驾驶舱.html" class="nav-link">
+            <i class="fa fa-dashboard"></i>
+            <span>数据驾驶舱</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="index.html" class="nav-link active">
+            <i class="fa fa-tachometer"></i>
+            <span>总体看板</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="总体统计.html" class="nav-link">
+            <i class="fa fa-bar-chart"></i>
+            <span>统计分析</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="电子档案查询.html" class="nav-link">
+            <i class="fa fa-folder-open"></i>
+            <span>电子档案查询</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="线上回访.html" class="nav-link">
+            <i class="fa fa-phone"></i>
+            <span>回访执行</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="平台工单差异查询.html" class="nav-link">
+            <i class="fa fa-exchange"></i>
+            <span>医保工单差异查询</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="流程管理.html" class="nav-link">
+            <i class="fa fa-sitemap"></i>
+            <span>流程管理</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+      <!-- 顶部导航：标题 + 用户信息 -->
+      <div class="top-nav">
+        <h1 class="page-title">全机构看板管理</h1>
+        <div class="user-info">
+          <div class="notification">
+            <i class="fa fa-bell-o"></i>
+            <span class="notification-badge">2</span>
+          </div>
+          <div class="user-avatar">负</div>
+          <div class="user-name">机构负责人</div>
+        </div>
+      </div>
+
+      <!-- 看板标签页 -->
+      <ul class="nav nav-tabs" id="kanbanTabs" role="tablist" style="margin-bottom: 20px;">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="object-tab" data-bs-toggle="tab" data-bs-target="#object-kanban" type="button" role="tab" aria-controls="object-kanban" aria-selected="true">
+            <i class="fa fa-user-o"></i> 服务对象看板
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="caregiver-tab" data-bs-toggle="tab" data-bs-target="#caregiver-kanban" type="button" role="tab" aria-controls="caregiver-kanban" aria-selected="false">
+            <i class="fa fa-user-md"></i> 护理员看板
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="operation-tab" data-bs-toggle="tab" data-bs-target="#operation-kanban" type="button" role="tab" aria-controls="operation-kanban" aria-selected="false">
+            <i class="fa fa-bar-chart"></i> 运营总体看板
+          </button>
+        </li>
+      </ul>
+
+      <!-- 看板内容区 -->
+      <div class="tab-content" id="kanbanTabContent">
+        <!-- 服务对象看板 -->
+        <div class="tab-pane fade show active" id="object-kanban" role="tabpanel" aria-labelledby="object-tab">
+        <!-- 统计卡片区 -->
+        <div class="stats-cards-row" style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+          <div class="stat-card" style="flex: 1; min-width: 200px; background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+            <div style="font-size: 14px; color: #666; margin-bottom: 8px;">总服务对象数</div>
+            <div style="font-size: 32px; font-weight: 600; color: #1890FF;" id="totalObjectsCount">35</div>
+          </div>
+          <div class="stat-card" style="flex: 1; min-width: 200px; background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+            <div style="font-size: 14px; color: #666; margin-bottom: 8px;">正常服务</div>
+            <div style="font-size: 32px; font-weight: 600; color: #52C41A;" id="normalObjectsCount">28</div>
+          </div>
+          <div class="stat-card" style="flex: 1; min-width: 200px; background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+            <div style="font-size: 14px; color: #666; margin-bottom: 8px;">异常情况</div>
+            <div style="font-size: 32px; font-weight: 600; color: #FF4D4F;" id="abnormalCount">3</div>
+            <div style="font-size: 12px; color: #999; margin-top: 5px;">过期未执行: <span id="expiredCount">2</span> | 超量: <span id="overLimitCount">1</span></div>
+          </div>
+          <div class="stat-card" style="flex: 1; min-width: 200px; background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+            <div style="font-size: 14px; color: #666; margin-bottom: 8px;">本月完成率</div>
+            <div style="font-size: 32px; font-weight: 600; color: #1890FF;" id="completionRate">92.5%</div>
+          </div>
+        </div>
+
+        <!-- 看板顶部筛选栏 -->
+        <div class="kanban-header">
+          <div class="kanban-filter-group">
+            <label for="objectMonth">选择月份</label>
+            <input type="month" class="form-control" id="objectMonth" value="2024-09">
+          </div>
+          <div class="kanban-filter-group">
+            <label for="objectStatus">服务状态</label>
+            <select class="form-select" id="objectStatus">
+              <option value="all">全部状态</option>
+              <option value="normal">正常</option>
+              <option value="paused">暂停</option>
+              <option value="deceased">死亡</option>
+              <option value="transferred">转出</option>
+            </select>
+          </div>
+          <div class="kanban-filter-group">
+            <label for="disabilityLevel">失能等级</label>
+            <select class="form-select" id="disabilityLevel">
+              <option value="all">全部等级</option>
+              <option value="一级">一级</option>
+              <option value="二级">二级</option>
+              <option value="三级">三级</option>
+            </select>
+          </div>
+          <div class="kanban-filter-group">
+            <label for="objectRegion">行政区域</label>
+            <select class="form-select" id="objectRegion">
+              <option value="all">所有区域</option>
+              <option value="绍兴市嵊州市-石璜镇">绍兴市嵊州市-石璜镇</option>
+              <option value="绍兴市嵊州市-长乐镇">绍兴市嵊州市-长乐镇</option>
+              <option value="绍兴市嵊州市-甘霖镇">绍兴市嵊州市-甘霖镇</option>
+              <option value="绍兴市嵊州市-崇仁镇">绍兴市嵊州市-崇仁镇</option>
+            </select>
+          </div>
+          <div class="kanban-filter-group" style="flex: 1;">
+            <label for="objectSearch">搜索</label>
+            <input type="text" class="form-control" id="objectSearch" placeholder="姓名/身份证号">
+          </div>
+          <div class="kanban-action-group">
+            <button class="btn btn-outline-secondary" id="refreshObjectKanban">
+              <i class="fa fa-refresh"></i> 刷新
+            </button>
+            <button class="btn btn-primary" id="exportObjectKanban">
+              <i class="fa fa-download"></i> 导出数据
+            </button>
+          </div>
+        </div>
+
+        <!-- 服务对象列表表格 -->
+        <div class="card" style="margin-top: 20px;">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>服务对象列表</span>
+            <div>
+              <button class="btn btn-sm btn-outline-primary" id="viewCalendarBtn">
+                <i class="fa fa-calendar"></i> 日历视图
+              </button>
+            </div>
+          </div>
+          <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+              <table class="table table-hover table-bordered mb-0" id="objectListTable" style="margin: 0;">
+                <thead style="background-color: #f8f9fa;">
+                  <tr>
+                    <th style="width: 80px;">序号</th>
+                    <th style="width: 150px;">姓名</th>
+                    <th style="width: 100px;">性别</th>
+                    <th style="width: 100px;">失能等级</th>
+                    <th style="width: 150px;">居住地址</th>
+                    <th style="width: 120px;">联系电话</th>
+                    <th style="width: 150px;">服务状态</th>
+                    <th style="width: 120px;">负责护理员</th>
+                    <th style="width: 120px;">剩余工时</th>
+                    <th style="width: 150px;">工单安排</th>
+                    <th style="width: 200px;">行政区域</th>
+                    <th style="width: 120px;">本月计划时长</th>
+                    <th style="width: 120px;">已完成时长</th>
+                    <th style="width: 100px;">完成率</th>
+                    <th style="width: 120px;">异常情况</th>
+                  </tr>
+                </thead>
+                <tbody id="objectListTableBody">
+                  <!-- 数据将通过JS动态生成 -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 日历视图（默认隐藏） -->
+        <div id="calendarViewContainer" style="display: none; margin-top: 20px;">
+          <div class="card">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+              <span>服务计划日历视图</span>
+              <button class="btn btn-sm btn-outline-primary" id="viewListBtn">
+                <i class="fa fa-list"></i> 列表视图
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="object-kanban-container">
+                <!-- 左侧：行政区域分组列表 -->
+                <div class="region-list">
+            <!-- 石璜镇 -->
+            <div class="region-item">
+              <div class="region-title">绍兴市嵊州市-石璜镇</div>
+              <div class="object-item normal" data-object-id="1" data-object-name="陈一">
+                <div class="object-info">
+                  <span class="object-name">陈一</span>（男/一级）<span class="badge bg-success object-status-tag">正常</span>
+                  <br><small>石璜镇XX村123号</small>
+                </div>
+              </div>
+              <div class="object-item normal" data-object-id="2" data-object-name="吴二">
+                <div class="object-info">
+                  <span class="object-name">吴二</span>（女/二级）<span class="badge bg-success object-status-tag">正常</span>
+                  <br><small>石璜镇XX村456号</small>
+                </div>
+              </div>
+              <div class="object-item paused" data-object-id="3" data-object-name="郑三">
+                <div class="object-info">
+                  <span class="object-name">郑三</span>（男/三级）<span class="badge bg-warning object-status-tag">暂停</span>
+                  <br><small>石璜镇XX村789号</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- 长乐镇 -->
+            <div class="region-item">
+              <div class="region-title">绍兴市嵊州市-长乐镇</div>
+              <div class="object-item normal" data-object-id="4" data-object-name="钱五">
+                <div class="object-info">
+                  <span class="object-name">钱五</span>（男/一级）<span class="badge bg-success object-status-tag">正常</span>
+                  <br><small>长乐镇XX路321号</small>
+                </div>
+              </div>
+              <div class="object-item deceased" data-object-id="5" data-object-name="冯四">
+                <div class="object-info">
+                  <span class="object-name">冯四</span>（女/二级）<span class="badge bg-danger object-status-tag">死亡</span>
+                  <br><small>长乐镇XX路654号</small>
+                </div>
+              </div>
+              <div class="object-item transferred" data-object-id="6" data-object-name="赵六">
+                <div class="object-info">
+                  <span class="object-name">赵六</span>（男/三级）<span class="badge bg-secondary object-status-tag">转出</span>
+                  <br><small>长乐镇XX路987号</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- 甘霖镇 -->
+            <div class="region-item">
+              <div class="region-title">绍兴市嵊州市-甘霖镇</div>
+              <div class="object-item normal" data-object-id="7" data-object-name="孙七">
+                <div class="object-info">
+                  <span class="object-name">孙七</span>（女/一级）<span class="badge bg-success object-status-tag">正常</span>
+                  <br><small>甘霖镇XX街111号</small>
+                </div>
+              </div>
+              <div class="object-item normal" data-object-id="8" data-object-name="周八">
+                <div class="object-info">
+                  <span class="object-name">周八</span>（男/二级）<span class="badge bg-success object-status-tag">正常</span>
+                  <br><small>甘霖镇XX街222号</small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+                <!-- 右侧：月度日历视图 -->
+                <div class="calendar-view">
+                  <!-- 图例说明 -->
+                  <div class="calendar-legend">
+                    <div class="legend-item">
+                      <div class="legend-color completed"></div>
+                      <span>正常完成</span>
+                    </div>
+                    <div class="legend-item">
+                      <div class="legend-color expired"></div>
+                      <span>过期未执行</span>
+                    </div>
+                    <div class="legend-item">
+                      <div class="legend-color unstarted"></div>
+                      <span>未到时间</span>
+                    </div>
+                    <div class="legend-item" style="margin-left: auto;">
+                      <span style="color: #666;">提示：色块长度代表服务时长，鼠标悬停查看详情</span>
+                    </div>
+                  </div>
+                  
+                  <!-- 时间轴日历表格 -->
+                  <div style="overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 400px);">
+                    <table class="timeline-calendar" id="timelineCalendar">
+                      <thead id="timelineHeader">
+                        <!-- 表头将通过JS动态生成 -->
+                      </thead>
+                      <tbody id="timelineBody">
+                        <!-- 时间轴内容将通过JS动态生成 -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部汇总区 -->
+        <div class="summary-section">
+          <div class="summary-title">全机构当月服务时长汇总（按失能等级）</div>
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>失能等级</th>
+                <th>服务对象数</th>
+                <th>月度上限总时长（小时）</th>
+                <th>已完成总时长（小时）</th>
+                <th>完成率</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>一级（重度）</td>
+                <td>15</td>
+                <td>300（20小时/人）</td>
+                <td class="summary-value normal">290</td>
+                <td>96.7%</td>
+                <td><span class="badge bg-dark">正常</span></td>
+              </tr>
+              <tr>
+                <td>二级（重度）</td>
+                <td>12</td>
+                <td>300（25小时/人）</td>
+                <td class="summary-value equal">300</td>
+                <td>100%</td>
+                <td><span class="badge bg-warning">达标</span></td>
+              </tr>
+              <tr>
+                <td>三级（重度）</td>
+                <td>8</td>
+                <td>240（30小时/人）</td>
+                <td class="summary-value over">250</td>
+                <td>104.2%</td>
+                <td><span class="badge bg-danger">超量</span></td>
+              </tr>
+              <tr class="table-primary">
+                <td><strong>合计</strong></td>
+                <td><strong>35</strong></td>
+                <td><strong>840</strong></td>
+                <td><strong>840</strong></td>
+                <td><strong>100%</strong></td>
+                <td><strong>-</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <!-- 护理员看板 -->
+        <div class="tab-pane fade" id="caregiver-kanban" role="tabpanel" aria-labelledby="caregiver-tab">
+        <!-- 看板顶部筛选栏 -->
+        <div class="kanban-header">
+          <div class="kanban-filter-group">
+            <label for="caregiverMonth">选择月份</label>
+            <input type="month" class="form-control" id="caregiverMonth" value="2024-09">
+          </div>
+          <div class="kanban-filter-group">
+            <label for="caregiverName">护理员姓名</label>
+            <input type="text" class="form-control" id="caregiverName" placeholder="请输入姓名">
+          </div>
+          <div class="kanban-filter-group">
+            <label for="caregiverLeader">服务主管</label>
+            <select class="form-select" id="caregiverLeader">
+              <option value="all">全部主管</option>
+              <option value="主管A">主管A</option>
+              <option value="主管B">主管B</option>
+              <option value="主管C">主管C</option>
+            </select>
+          </div>
+          <div class="kanban-filter-group">
+            <label for="caregiverStatus">账号状态</label>
+            <select class="form-select" id="caregiverStatus">
+              <option value="all">全部状态</option>
+              <option value="normal">正常</option>
+              <option value="locked">锁定</option>
+            </select>
+          </div>
+          <div class="kanban-action-group">
+            <button class="btn btn-outline-secondary" id="refreshCaregiverKanban">
+              <i class="fa fa-refresh"></i> 刷新
+            </button>
+            <button class="btn btn-primary" id="exportCaregiverKanban">
+              <i class="fa fa-download"></i> 导出数据
+            </button>
+          </div>
+        </div>
+
+        <!-- 看板核心展示区 -->
+        <div class="caregiver-kanban-container">
+          <!-- 左侧：服务主管分组列表 -->
+          <div class="leader-list">
+            <!-- 主管A -->
+            <div class="leader-item">
+              <div class="leader-title">主管A</div>
+              <div class="caregiver-item" id="caregiver1" data-caregiver-id="1" data-caregiver-name="李护理">
+                <div class="caregiver-info">
+                  <span>李护理</span>
+                  <a href="javascript:void(0)" class="caregiver-detail-link" data-id="1" title="查看详情" style="color: #1890FF; margin-left: 8px;"><i class="fa fa-info-circle"></i></a>
+                  <a href="javascript:void(0)" class="caregiver-archive-link" data-id="1" title="查看档案" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-folder-open"></i></a>
+                  <span class="expand-btn" data-id="1">展开</span>
+                </div>
+                <div id="caregiver1Detail" class="d-none mt-2">
+                  <div class="text-muted small">
+                    <div>陈一：总计可享受20h / 已服务19h / 剩余1h | 工单：每周一、三、五，每次2小时 <a href="javascript:void(0)" class="obj-detail-link" data-id="1" title="查看详情" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-info-circle"></i></a><a href="javascript:void(0)" class="obj-archive-link" data-id="1" title="查看档案" style="color: #1890FF; margin-left: 3px;"><i class="fa fa-folder-open"></i></a></div>
+                    <div>郑三：总计可享受30h / 已服务0h / 剩余30h | 工单：已暂停 <a href="javascript:void(0)" class="obj-detail-link" data-id="3" title="查看详情" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-info-circle"></i></a><a href="javascript:void(0)" class="obj-archive-link" data-id="3" title="查看档案" style="color: #1890FF; margin-left: 3px;"><i class="fa fa-folder-open"></i></a></div>
+                    <div>孙七：总计可享受20h / 已服务18h / 剩余2h | 工单：每周二、四、六，每次2小时 <a href="javascript:void(0)" class="obj-detail-link" data-id="7" title="查看详情" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-info-circle"></i></a><a href="javascript:void(0)" class="obj-archive-link" data-id="7" title="查看档案" style="color: #1890FF; margin-left: 3px;"><i class="fa fa-folder-open"></i></a></div>
+                  </div>
+                </div>
+              </div>
+              <div class="caregiver-item" id="caregiver2" data-caregiver-id="2" data-caregiver-name="王护理">
+                <div class="caregiver-info">
+                  <span>王护理</span>
+                  <a href="javascript:void(0)" class="caregiver-detail-link" data-id="2" title="查看详情" style="color: #1890FF; margin-left: 8px;"><i class="fa fa-info-circle"></i></a>
+                  <a href="javascript:void(0)" class="caregiver-archive-link" data-id="2" title="查看档案" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-folder-open"></i></a>
+                  <span class="expand-btn" data-id="2">展开</span>
+                </div>
+                <div id="caregiver2Detail" class="d-none mt-2">
+                  <div class="text-muted small">
+                    <div>吴二：总计可享受25h / 已服务25h / 剩余0h | 工单：每周二、四、六，每次2.5小时 <a href="javascript:void(0)" class="obj-detail-link" data-id="2" title="查看详情" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-info-circle"></i></a><a href="javascript:void(0)" class="obj-archive-link" data-id="2" title="查看档案" style="color: #1890FF; margin-left: 3px;"><i class="fa fa-folder-open"></i></a></div>
+                    <div>冯四：总计可享受25h / 已服务10h / 剩余15h | 工单：已死亡 <a href="javascript:void(0)" class="obj-detail-link" data-id="5" title="查看详情" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-info-circle"></i></a><a href="javascript:void(0)" class="obj-archive-link" data-id="5" title="查看档案" style="color: #1890FF; margin-left: 3px;"><i class="fa fa-folder-open"></i></a></div>
+                    <div>周八：总计可享受25h / 已服务22h / 剩余3h | 工单：每周一、三、五、日，每次2.5小时 <a href="javascript:void(0)" class="obj-detail-link" data-id="8" title="查看详情" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-info-circle"></i></a><a href="javascript:void(0)" class="obj-archive-link" data-id="8" title="查看档案" style="color: #1890FF; margin-left: 3px;"><i class="fa fa-folder-open"></i></a></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 主管B -->
+            <div class="leader-item">
+              <div class="leader-title">主管B</div>
+              <div class="caregiver-item" id="caregiver3" data-caregiver-id="3" data-caregiver-name="张护理">
+                <div class="caregiver-info">
+                  <span>张护理</span>
+                  <a href="javascript:void(0)" class="caregiver-detail-link" data-id="3" title="查看详情" style="color: #1890FF; margin-left: 8px;"><i class="fa fa-info-circle"></i></a>
+                  <a href="javascript:void(0)" class="caregiver-archive-link" data-id="3" title="查看档案" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-folder-open"></i></a>
+                  <span class="expand-btn" data-id="3">展开</span>
+                </div>
+                <div id="caregiver3Detail" class="d-none mt-2">
+                  <div class="text-muted small">
+                    <div>钱五：总计可享受20h / 已服务20h / 剩余0h | 工单：每周一、三、五，每次2小时 <a href="javascript:void(0)" class="obj-detail-link" data-id="4" title="查看详情" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-info-circle"></i></a><a href="javascript:void(0)" class="obj-archive-link" data-id="4" title="查看档案" style="color: #1890FF; margin-left: 3px;"><i class="fa fa-folder-open"></i></a></div>
+                    <div>赵六：总计可享受30h / 已服务5h / 剩余25h | 工单：已转出 <a href="javascript:void(0)" class="obj-detail-link" data-id="6" title="查看详情" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-info-circle"></i></a><a href="javascript:void(0)" class="obj-archive-link" data-id="6" title="查看档案" style="color: #1890FF; margin-left: 3px;"><i class="fa fa-folder-open"></i></a></div>
+                  </div>
+                </div>
+              </div>
+              <div class="caregiver-item" id="caregiver4" data-caregiver-id="4" data-caregiver-name="赵护理">
+                <div class="caregiver-info">
+                  <span>赵护理</span>
+                  <a href="javascript:void(0)" class="caregiver-detail-link" data-id="4" title="查看详情" style="color: #1890FF; margin-left: 8px;"><i class="fa fa-info-circle"></i></a>
+                  <a href="javascript:void(0)" class="caregiver-archive-link" data-id="4" title="查看档案" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-folder-open"></i></a>
+                  <span class="expand-btn" data-id="4">展开</span>
+                </div>
+                <div id="caregiver4Detail" class="d-none mt-2">
+                  <div class="text-muted small">
+                    暂无服务对象
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右侧：护理员数据视图 -->
+          <div class="caregiver-data-view">
+            <h5 class="mb-3" id="caregiverDataTitle">选择护理员查看数据</h5>
+            <div id="caregiverDataTable">
+              <!-- 护理员数据表格将通过JS动态生成 -->
+            </div>
+
+            <!-- 护理员负荷排名 -->
+            <div class="load-ranking-section mt-4">
+              <h5 class="mb-3" id="loadRankingTitle">全机构护理员负荷排名</h5>
+              <ul class="ranking-list" id="loadRankingList">
+                <!-- 排名将通过JS动态生成 -->
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部汇总区 -->
+        <div class="summary-section">
+          <div class="summary-title" id="caregiverSummaryTitle">全机构护理员数据汇总</div>
+          <table class="summary-table" id="caregiverSummaryTable">
+            <!-- 汇总数据将通过JS动态生成 -->
+          </table>
+        </div>
+        </div>
+
+        <!-- 运营总体看板 -->
+        <div class="tab-pane fade" id="operation-kanban" role="tabpanel" aria-labelledby="operation-tab">
+        <!-- 看板顶部筛选栏 -->
+        <div class="kanban-header">
+          <div class="kanban-filter-group">
+            <label for="operationMonth">选择月份</label>
+            <input type="month" class="form-control" id="operationMonth" value="2024-09">
+          </div>
+          <div class="kanban-filter-group">
+            <label for="areaType">区域类型</label>
+            <select class="form-select" id="areaType">
+              <option value="all">全部区域</option>
+              <option value="normal">普通区域</option>
+              <option value="focus">特别关注区域</option>
+            </select>
+          </div>
+          <div class="kanban-action-group">
+            <button class="btn btn-outline-secondary" id="refreshOperationKanban">
+              <i class="fa fa-refresh"></i> 刷新
+            </button>
+            <button class="btn btn-primary" id="exportOperationKanban">
+              <i class="fa fa-download"></i> 导出数据
+            </button>
+          </div>
+        </div>
+
+        <!-- 看板核心展示区 -->
+        <div class="operation-kanban-container">
+          <!-- 左侧：全机构区域列表 -->
+          <div class="area-list">
+            <div class="area-item">
+              <input type="checkbox" class="area-checkbox" id="area1" value="绍兴市嵊州市-石璜镇">
+              <label for="area1" class="area-name">绍兴市嵊州市-石璜镇</label>
+            </div>
+            <div class="area-item">
+              <input type="checkbox" class="area-checkbox" id="area2" value="绍兴市嵊州市-长乐镇">
+              <label for="area2" class="area-name">绍兴市嵊州市-长乐镇 <span class="area-tag">特别关注</span></label>
+            </div>
+            <div class="area-item">
+              <input type="checkbox" class="area-checkbox" id="area3" value="绍兴市嵊州市-甘霖镇">
+              <label for="area3" class="area-name">绍兴市嵊州市-甘霖镇</label>
+            </div>
+            <div class="area-item">
+              <input type="checkbox" class="area-checkbox" id="area4" value="绍兴市嵊州市-崇仁镇">
+              <label for="area4" class="area-name">绍兴市嵊州市-崇仁镇 <span class="area-tag">特别关注</span></label>
+            </div>
+          </div>
+
+          <!-- 右侧：区域数据视图 -->
+          <div class="area-data-view">
+            <!-- 区域数据卡片 -->
+            <div class="data-card-container">
+              <!-- 区域数据卡片将通过JS动态生成 -->
+              <div id="areaDataCards">
+                <!-- 区域卡片将通过JS动态生成 -->
+              </div>
+
+              <!-- 全机构汇总 -->
+              <div class="data-card total-summary-card">
+                <div class="data-card-header">全机构汇总</div>
+                <div class="data-card-value">35</div>
+                <div class="data-card-desc">总可服务人数（正常状态）</div>
+                <div class="data-card-value mt-2">840小时</div>
+                <div class="data-card-desc">总可服务时长</div>
+                <div class="data-card-value mt-2 completion-rate">92.5%</div>
+                <div class="data-card-desc">整体完成率</div>
+              </div>
+            </div>
+
+            <!-- 区域完成率排名 -->
+            <div class="area-ranking-section mt-4">
+              <h5 class="mb-3" id="areaRankingTitle">区域完成率排名</h5>
+              <ul class="ranking-list" id="areaRankingList">
+                <!-- 排名将通过JS动态生成 -->
+              </ul>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <!-- 数据详情弹窗 -->
+      <div class="modal fade detail-modal" id="dataDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="detailModalTitle">计划服务人数详情（9月1日）</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <div class="detail-title">李护理9月1日计划服务对象</div>
+              <table class="detail-table">
+                <thead>
+                  <tr>
+                    <th>姓名</th>
+                    <th>失能等级</th>
+                    <th>服务日期</th>
+                    <th>计划时长（小时）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>陈一</td>
+                    <td>一级</td>
+                    <td>2024-09-01</td>
+                    <td>2</td>
+                  </tr>
+                  <tr>
+                    <td>郑三</td>
+                    <td>三级</td>
+                    <td>2024-09-01</td>
+                    <td>2</td>
+                  </tr>
+                  <tr>
+                    <td>孙七</td>
+                    <td>一级</td>
+                    <td>2024-09-01</td>
+                    <td>2</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 服务对象详情和档案模态框 -->
+      <div class="modal fade" id="objectDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="objectDetailModalTitle">服务对象详情</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <ul class="nav nav-tabs" id="objectDetailTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active" id="object-basic-info-tab" data-bs-toggle="tab" data-bs-target="#object-basic-info" type="button" role="tab">基本信息</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="object-archive-info-tab" data-bs-toggle="tab" data-bs-target="#object-archive-info" type="button" role="tab">档案信息</button>
+                </li>
+              </ul>
+              <div class="tab-content" id="objectDetailTabContent">
+                <div class="tab-pane fade show active" id="object-basic-info" role="tabpanel">
+                  <div id="objectDetailBody" class="mt-3">
+                    <!-- 基本信息内容将通过JavaScript动态生成 -->
+                  </div>
+                </div>
+                <div class="tab-pane fade" id="object-archive-info" role="tabpanel">
+                  <div id="objectArchiveBody" class="mt-3">
+                    <!-- 档案信息内容将通过JavaScript动态生成 -->
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 护理员详情和档案模态框 -->
+      <div class="modal fade" id="caregiverDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="caregiverDetailModalTitle">护理员详情</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <ul class="nav nav-tabs" id="caregiverDetailTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active" id="caregiver-basic-info-tab" data-bs-toggle="tab" data-bs-target="#caregiver-basic-info" type="button" role="tab">基本信息</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="caregiver-archive-info-tab" data-bs-toggle="tab" data-bs-target="#caregiver-archive-info" type="button" role="tab">档案信息</button>
+                </li>
+              </ul>
+              <div class="tab-content" id="caregiverDetailTabContent">
+                <div class="tab-pane fade show active" id="caregiver-basic-info" role="tabpanel">
+                  <div id="caregiverDetailBody" class="mt-3">
+                    <!-- 基本信息内容将通过JavaScript动态生成 -->
+                  </div>
+                </div>
+                <div class="tab-pane fade" id="caregiver-archive-info" role="tabpanel">
+                  <div id="caregiverArchiveBody" class="mt-3">
+                    <!-- 档案信息内容将通过JavaScript动态生成 -->
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    $(function() {
+      // 统一的提示函数
+      function showMessage(title, message, type = 'info') {
+        const alertClass = type === 'success' ? 'alert-success' : 
+                          type === 'error' ? 'alert-danger' : 
+                          type === 'warning' ? 'alert-warning' : 'alert-info';
+        const alertHtml = `
+          <div class="alert ${alertClass} alert-dismissible fade show" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+            <strong>${title}</strong> ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        `;
+        $('body').append(alertHtml);
+        setTimeout(() => {
+          $('.alert').fadeOut(() => $(this).remove());
+        }, 3000);
+      }
+      
+      // 初始化模态框
+      const dataDetailModal = new bootstrap.Modal('#dataDetailModal');
+      const objectDetailModal = new bootstrap.Modal('#objectDetailModal');
+      const caregiverDetailModal = new bootstrap.Modal('#caregiverDetailModal');
+      
+      // 模拟服务对象数据
+      const mockObjectsData = [
+        { id: 1, name: '陈一', gender: '男', level: '一级', status: 'normal', region: '绍兴市嵊州市-石璜镇', address: '石璜镇XX村123号', phone: '13800138001', caregiver: '李护理', plannedHours: 20, completedHours: 19, remainHours: 1, expiredCount: 0, overLimit: false, workOrders: '9月1日-9月30日，每周一、三、五，每次2小时' },
+        { id: 2, name: '吴二', gender: '女', level: '二级', status: 'normal', region: '绍兴市嵊州市-石璜镇', address: '石璜镇XX村456号', phone: '13800138002', caregiver: '王护理', plannedHours: 25, completedHours: 22, remainHours: 3, expiredCount: 1, overLimit: false, workOrders: '9月1日-9月30日，每周二、四、六，每次2.5小时' },
+        { id: 3, name: '郑三', gender: '男', level: '三级', status: 'paused', region: '绍兴市嵊州市-石璜镇', address: '石璜镇XX村789号', phone: '13800138003', caregiver: '李护理', plannedHours: 30, completedHours: 0, remainHours: 30, expiredCount: 0, overLimit: false, workOrders: '已暂停，无工单安排' },
+        { id: 4, name: '钱五', gender: '男', level: '一级', status: 'normal', region: '绍兴市嵊州市-长乐镇', address: '长乐镇XX路321号', phone: '13800138004', caregiver: '张护理', plannedHours: 20, completedHours: 20, remainHours: 0, expiredCount: 0, overLimit: false, workOrders: '9月1日-9月30日，每周一、三、五，每次2小时' },
+        { id: 5, name: '冯四', gender: '女', level: '二级', status: 'deceased', region: '绍兴市嵊州市-长乐镇', address: '长乐镇XX路654号', phone: '13800138005', caregiver: '王护理', plannedHours: 25, completedHours: 10, remainHours: 15, expiredCount: 0, overLimit: false, workOrders: '已死亡，无工单安排' },
+        { id: 6, name: '赵六', gender: '男', level: '三级', status: 'transferred', region: '绍兴市嵊州市-长乐镇', address: '长乐镇XX路987号', phone: '13800138006', caregiver: '张护理', plannedHours: 30, completedHours: 5, remainHours: 25, expiredCount: 0, overLimit: false, workOrders: '已转出，无工单安排' },
+        { id: 7, name: '孙七', gender: '女', level: '一级', status: 'normal', region: '绍兴市嵊州市-甘霖镇', address: '甘霖镇XX街111号', phone: '13800138007', caregiver: '李护理', plannedHours: 20, completedHours: 18, remainHours: 2, expiredCount: 0, overLimit: false, workOrders: '9月1日-9月30日，每周二、四、六，每次2小时' },
+        { id: 8, name: '周八', gender: '男', level: '二级', status: 'normal', region: '绍兴市嵊州市-甘霖镇', address: '甘霖镇XX街222号', phone: '13800138008', caregiver: '王护理', plannedHours: 25, completedHours: 25, remainHours: 0, expiredCount: 0, overLimit: true, workOrders: '9月1日-9月30日，每周一、三、五、日，每次2.5小时' }
+      ];
+      
+      // 渲染服务对象列表表格
+      function renderObjectListTable(data) {
+        let tbodyHtml = '';
+        data.forEach((obj, index) => {
+          const completionRate = obj.plannedHours > 0 ? ((obj.completedHours / obj.plannedHours) * 100).toFixed(1) : 0;
+          const statusBadge = obj.status === 'normal' ? '<span class="badge bg-success">正常</span>' :
+                             obj.status === 'paused' ? '<span class="badge bg-warning">暂停</span>' :
+                             obj.status === 'deceased' ? '<span class="badge bg-danger">死亡</span>' :
+                             '<span class="badge bg-secondary">转出</span>';
+          
+          let abnormalText = '';
+          if (obj.expiredCount > 0) {
+            abnormalText += `<span class="badge bg-danger">过期${obj.expiredCount}次</span> `;
+          }
+          if (obj.overLimit) {
+            abnormalText += `<span class="badge bg-warning">超量</span>`;
+          }
+          if (!abnormalText) {
+            abnormalText = '<span class="text-muted">-</span>';
+          }
+          
+          const rowClass = obj.expiredCount > 0 || obj.overLimit ? 'table-warning' : '';
+          
+          const detailLink = `<a href="javascript:void(0)" class="obj-detail-link" data-id="${obj.id}" title="查看详情" style="color: #1890FF; margin-left: 8px;"><i class="fa fa-info-circle"></i></a>`;
+          const archiveLink = `<a href="javascript:void(0)" class="obj-archive-link" data-id="${obj.id}" title="查看档案" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-folder-open"></i></a>`;
+          
+          tbodyHtml += `
+            <tr class="${rowClass}" data-object-id="${obj.id}">
+              <td>${index + 1}</td>
+              <td>
+                <strong>${obj.name}</strong>
+                ${detailLink}
+                ${archiveLink}
+              </td>
+              <td>${obj.gender}</td>
+              <td>${obj.level}</td>
+              <td>${obj.address}</td>
+              <td>${obj.phone || '-'}</td>
+              <td>${statusBadge}</td>
+              <td>${obj.caregiver}</td>
+              <td>${obj.remainHours !== undefined ? obj.remainHours + '小时' : (obj.plannedHours - obj.completedHours) + '小时'}</td>
+              <td style="font-size: 12px;">${obj.workOrders || '-'}</td>
+              <td>${obj.region}</td>
+              <td>${obj.plannedHours}小时</td>
+              <td>${obj.completedHours}小时</td>
+              <td>
+                <span class="${completionRate >= 100 ? 'text-success' : completionRate >= 80 ? 'text-warning' : 'text-danger'}">
+                  ${completionRate}%
+                </span>
+              </td>
+              <td>${abnormalText}</td>
+            </tr>
+          `;
+        });
+        $('#objectListTableBody').html(tbodyHtml);
+      }
+      
+      // 更新统计卡片
+      function updateStatsCards(data) {
+        const total = data.length;
+        const normal = data.filter(o => o.status === 'normal').length;
+        const expired = data.reduce((sum, o) => sum + o.expiredCount, 0);
+        const overLimit = data.filter(o => o.overLimit).length;
+        const abnormal = expired + overLimit;
+        const totalPlanned = data.reduce((sum, o) => sum + o.plannedHours, 0);
+        const totalCompleted = data.reduce((sum, o) => sum + o.completedHours, 0);
+        const completionRate = totalPlanned > 0 ? ((totalCompleted / totalPlanned) * 100).toFixed(1) : 0;
+        
+        $('#totalObjectsCount').text(total);
+        $('#normalObjectsCount').text(normal);
+        $('#abnormalCount').text(abnormal);
+        $('#expiredCount').text(expired);
+        $('#overLimitCount').text(overLimit);
+        $('#completionRate').text(completionRate + '%');
+      }
+      
+      // 初始化表格数据
+      renderObjectListTable(mockObjectsData);
+      updateStatsCards(mockObjectsData);
+      
+      // 视图切换
+      $('#viewCalendarBtn').click(function() {
+        $('#objectListTable').closest('.card').hide();
+        $('#calendarViewContainer').show();
+      });
+      
+      $('#viewListBtn').click(function() {
+        $('#calendarViewContainer').hide();
+        $('#objectListTable').closest('.card').show();
+      });
+      
+      // 筛选功能
+      function filterObjects() {
+        const status = $('#objectStatus').val();
+        const level = $('#disabilityLevel').val();
+        const region = $('#objectRegion').val();
+        const search = $('#objectSearch').val().toLowerCase();
+        
+        let filtered = mockObjectsData.filter(obj => {
+          if (status !== 'all' && obj.status !== status) return false;
+          if (level !== 'all' && obj.level !== level) return false;
+          if (region !== 'all' && obj.region !== region) return false;
+          if (search && !obj.name.toLowerCase().includes(search) && !obj.address.toLowerCase().includes(search)) return false;
+          return true;
+        });
+        
+        renderObjectListTable(filtered);
+        updateStatsCards(filtered);
+      }
+      
+      $('#objectStatus, #disabilityLevel, #objectRegion, #objectSearch').on('change input', filterObjects);
+      
+      // 服务对象详情和档案功能
+      function generateObjectArchiveHtml(objId) {
+        // 根据client_file_stru表，按position分组显示档案
+        const initialFiles = [
+          { name: '本人身份证', pageNum: 2, optional: false, yangNeed: false },
+          { name: '代理人身份证', pageNum: 2, optional: true, yangNeed: false },
+          { name: '失能等级自评表', pageNum: 1, optional: false, yangNeed: false },
+          { name: '评估申请表', pageNum: 2, optional: false, yangNeed: false },
+          { name: '病情承诺书', pageNum: 1, optional: false, yangNeed: false },
+          { name: '病例或证明', pageNum: 0, optional: false, yangNeed: true }
+        ];
+        
+        const publicFiles = [
+          { name: '服务协议', pageNum: 0, optional: false, yangNeed: false },
+          { name: '评估结论书', pageNum: 1, optional: false, yangNeed: false },
+          { name: '中止服务协议', pageNum: 1, optional: false, yangNeed: false },
+          { name: '转出申请', pageNum: 1, optional: false, yangNeed: false },
+          { name: '死亡证明', pageNum: 1, optional: false, yangNeed: false }
+        ];
+        
+        const contractFiles = [
+          { name: '服务计划', pageNum: 0, optional: false, yangNeed: false, saveType: 2 },
+          { name: '服务记录', pageNum: 0, optional: false, yangNeed: false, saveType: 2 },
+          { name: '转入申请', pageNum: 1, optional: false, yangNeed: false, saveType: 3 }
+        ];
+        
+        return `
+          <div class="mb-4 mt-3">
+            <h6><i class="fa fa-file-text"></i> 初评材料 (position=1)</h6>
+            <div class="archive-files" style="display: flex; flex-wrap: wrap; gap: 15px;">
+              ${initialFiles.map(file => `
+                <div class="archive-file-item" style="text-align: center;">
+                  <img src="https://via.placeholder.com/150x120?text=${encodeURIComponent(file.name)}" alt="${file.name}" style="width: 150px; height: 120px; border: 1px solid #ddd; border-radius: 4px;">
+                  <div class="file-name" style="margin-top: 5px; font-size: 12px;">${file.name}${file.pageNum > 0 ? ` (${file.pageNum}页)` : ''}${file.optional ? ' [可选]' : ''}${file.yangNeed ? ' [60岁以下]' : ''}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="mb-4">
+            <h6><i class="fa fa-file-text"></i> 公示后材料 (position=2)</h6>
+            <div class="archive-files" style="display: flex; flex-wrap: wrap; gap: 15px;">
+              ${publicFiles.map(file => `
+                <div class="archive-file-item" style="text-align: center;">
+                  <img src="https://via.placeholder.com/150x120?text=${encodeURIComponent(file.name)}" alt="${file.name}" style="width: 150px; height: 120px; border: 1px solid #ddd; border-radius: 4px;">
+                  <div class="file-name" style="margin-top: 5px; font-size: 12px;">${file.name}${file.pageNum > 0 ? ` (${file.pageNum}页)` : ''}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="mb-4">
+            <h6><i class="fa fa-file-text"></i> 签约后材料 (position=3)</h6>
+            <div class="archive-files" style="display: flex; flex-wrap: wrap; gap: 15px;">
+              ${contractFiles.map(file => `
+                <div class="archive-file-item" style="text-align: center;">
+                  <img src="https://via.placeholder.com/150x120?text=${encodeURIComponent(file.name)}" alt="${file.name}" style="width: 150px; height: 120px; border: 1px solid #ddd; border-radius: 4px;">
+                  <div class="file-name" style="margin-top: 5px; font-size: 12px;">${file.name}${file.saveType === 2 ? ' [每月一份]' : file.saveType === 3 ? ' [记录日期]' : ''}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      
+      function showObjectDetail(objId) {
+        const obj = mockObjectsData.find(o => o.id === objId);
+        if (!obj) return;
+        
+        // 生成基本信息HTML
+        const basicInfoHtml = `
+          <div class="row">
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">姓名</label>
+                <div class="form-control-plaintext">${obj.name}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">性别</label>
+                <div class="form-control-plaintext">${obj.gender}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">失能等级</label>
+                <div class="form-control-plaintext">${obj.level}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">居住地址</label>
+                <div class="form-control-plaintext">${obj.address}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">联系电话</label>
+                <div class="form-control-plaintext">${obj.phone || '-'}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">服务状态</label>
+                <div class="form-control-plaintext">${obj.status === 'normal' ? '正常' : obj.status === 'paused' ? '暂停' : obj.status === 'deceased' ? '死亡' : '转出'}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">负责护理员</label>
+                <div class="form-control-plaintext">${obj.caregiver}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">剩余工时</label>
+                <div class="form-control-plaintext">${obj.remainHours !== undefined ? obj.remainHours + '小时' : (obj.plannedHours - obj.completedHours) + '小时'}</div>
+              </div>
+            </div>
+            <div class="col-md-12">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">工单安排</label>
+                <div class="form-control-plaintext">${obj.workOrders || '-'}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">行政区域</label>
+                <div class="form-control-plaintext">${obj.region}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">本月计划时长</label>
+                <div class="form-control-plaintext">${obj.plannedHours}小时</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">已完成时长</label>
+                <div class="form-control-plaintext">${obj.completedHours}小时</div>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        const archiveHtml = generateObjectArchiveHtml(objId);
+        
+        $('#objectDetailModalTitle').text(`服务对象详情 - ${obj.name}`);
+        $('#objectDetailBody').html(basicInfoHtml);
+        $('#objectArchiveBody').html(archiveHtml);
+        objectDetailModal.show();
+      }
+      
+      function showObjectArchive(objId) {
+        const obj = mockObjectsData.find(o => o.id === objId);
+        if (!obj) return;
+        
+        // 显示详情模态框并切换到档案标签页
+        $('#objectDetailModalTitle').text(`服务对象详情 - ${obj.name}`);
+        const basicInfoHtml = `
+          <div class="row">
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">姓名</label>
+                <div class="form-control-plaintext">${obj.name}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">性别</label>
+                <div class="form-control-plaintext">${obj.gender}</div>
+              </div>
+            </div>
+          </div>
+        `;
+        $('#objectDetailBody').html(basicInfoHtml);
+        $('#objectArchiveBody').html(generateObjectArchiveHtml(objId));
+        objectDetailModal.show();
+        setTimeout(() => {
+          $('#object-archive-info-tab').click();
+        }, 300);
+      }
+      
+      // 服务对象详情和档案链接事件
+      $(document).on('click', '.obj-detail-link', function(e) {
+        e.stopPropagation();
+        const objId = parseInt($(this).data('id'));
+        showObjectDetail(objId);
+      });
+      
+      $(document).on('click', '.obj-archive-link', function(e) {
+        e.stopPropagation();
+        const objId = parseInt($(this).data('id'));
+        showObjectArchive(objId);
+      });
+      
+      // 详情按钮（保留兼容）
+      $(document).on('click', '.view-detail-btn', function() {
+        const id = $(this).data('id');
+        showObjectDetail(id);
+      });
+      
+      // 护理员详情和档案功能
+      function generateCaregiverArchiveHtml(caregiverId) {
+        // 根据nurse_file_stru表显示档案
+        return `
+          <div class="mb-4 mt-3">
+            <h6><i class="fa fa-file-text"></i> 身份证</h6>
+            <div class="archive-files" style="display: flex; flex-wrap: wrap; gap: 15px;">
+              <div class="archive-file-item" style="text-align: center;">
+                <img src="https://via.placeholder.com/150x120?text=身份证正面" alt="身份证正面" style="width: 150px; height: 120px; border: 1px solid #ddd; border-radius: 4px;">
+                <div class="file-name" style="margin-top: 5px; font-size: 12px;">身份证正面.jpg</div>
+              </div>
+              <div class="archive-file-item" style="text-align: center;">
+                <img src="https://via.placeholder.com/150x120?text=身份证反面" alt="身份证反面" style="width: 150px; height: 120px; border: 1px solid #ddd; border-radius: 4px;">
+                <div class="file-name" style="margin-top: 5px; font-size: 12px;">身份证反面.jpg</div>
+              </div>
+            </div>
+          </div>
+          <div class="mb-4">
+            <h6><i class="fa fa-file-text"></i> 职业技能证书</h6>
+            <div class="archive-files" style="display: flex; flex-wrap: wrap; gap: 15px;">
+              <div class="archive-file-item" style="text-align: center;">
+                <img src="https://via.placeholder.com/150x120?text=证书" alt="证书" style="width: 150px; height: 120px; border: 1px solid #ddd; border-radius: 4px;">
+                <div class="file-name" style="margin-top: 5px; font-size: 12px;">护理员证书.jpg</div>
+              </div>
+            </div>
+          </div>
+          <div class="mb-4">
+            <h6><i class="fa fa-file-text"></i> 服务合同</h6>
+            <div class="archive-files" style="display: flex; flex-wrap: wrap; gap: 15px;">
+              <div class="archive-file-item" style="text-align: center;">
+                <img src="https://via.placeholder.com/150x120?text=合同" alt="合同" style="width: 150px; height: 120px; border: 1px solid #ddd; border-radius: 4px;">
+                <div class="file-name" style="margin-top: 5px; font-size: 12px;">服务合同.pdf</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      
+      // 模拟护理员数据
+      const mockCaregiverDetailData = {
+        1: { id: 1, name: '李护理', phone: '13900139001', idCard: '330101********1234', totalEnjoyHours: 70, servedHours: 37, remainHours: 33, serviceObjects: [
+          { id: 1, name: '陈一', totalHours: 20, servedHours: 19, remainHours: 1, workOrders: '每周一、三、五，每次2小时' },
+          { id: 3, name: '郑三', totalHours: 30, servedHours: 0, remainHours: 30, workOrders: '已暂停' },
+          { id: 7, name: '孙七', totalHours: 20, servedHours: 18, remainHours: 2, workOrders: '每周二、四、六，每次2小时' }
+        ]},
+        2: { id: 2, name: '王护理', phone: '13900139002', idCard: '330102********5678', totalEnjoyHours: 75, servedHours: 57, remainHours: 18, serviceObjects: [
+          { id: 2, name: '吴二', totalHours: 25, servedHours: 25, remainHours: 0, workOrders: '每周二、四、六，每次2.5小时' },
+          { id: 5, name: '冯四', totalHours: 25, servedHours: 10, remainHours: 15, workOrders: '已死亡' },
+          { id: 8, name: '周八', totalHours: 25, servedHours: 22, remainHours: 3, workOrders: '每周一、三、五、日，每次2.5小时' }
+        ]},
+        3: { id: 3, name: '张护理', phone: '13900139003', idCard: '330103********9012', totalEnjoyHours: 50, servedHours: 25, remainHours: 25, serviceObjects: [
+          { id: 4, name: '钱五', totalHours: 20, servedHours: 20, remainHours: 0, workOrders: '每周一、三、五，每次2小时' },
+          { id: 6, name: '赵六', totalHours: 30, servedHours: 5, remainHours: 25, workOrders: '已转出' }
+        ]},
+        4: { id: 4, name: '赵护理', phone: '13900139004', idCard: '330104********3456', totalEnjoyHours: 0, servedHours: 0, remainHours: 0, serviceObjects: [] }
+      };
+      
+      function showCaregiverDetail(caregiverId) {
+        const caregiver = mockCaregiverDetailData[caregiverId];
+        if (!caregiver) return;
+        
+        // 生成基本信息HTML
+        let serviceObjectsHtml = '';
+        if (caregiver.serviceObjects && caregiver.serviceObjects.length > 0) {
+          serviceObjectsHtml = `
+            <div class="table-responsive mt-3">
+              <table class="table table-bordered">
+                <thead>
+                  <tr>
+                    <th>姓名</th>
+                    <th>总计可享受工时</th>
+                    <th>已服务工时</th>
+                    <th>剩余工时</th>
+                    <th>工单安排</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+          `;
+          caregiver.serviceObjects.forEach(obj => {
+            const objData = mockObjectsData.find(o => o.id === obj.id);
+            const detailLink = objData ? `<a href="javascript:void(0)" class="obj-detail-link" data-id="${obj.id}" title="查看详情" style="color: #1890FF; margin-left: 5px;"><i class="fa fa-info-circle"></i></a>` : '';
+            const archiveLink = objData ? `<a href="javascript:void(0)" class="obj-archive-link" data-id="${obj.id}" title="查看档案" style="color: #1890FF; margin-left: 3px;"><i class="fa fa-folder-open"></i></a>` : '';
+            serviceObjectsHtml += `
+              <tr>
+                <td>${obj.name}${detailLink}${archiveLink}</td>
+                <td>${obj.totalHours}小时</td>
+                <td>${obj.servedHours}小时</td>
+                <td>${obj.remainHours}小时</td>
+                <td style="font-size: 12px;">${obj.workOrders}</td>
+                <td>
+                  <button class="btn btn-sm btn-outline-primary" onclick="showObjectDetail(${obj.id})">查看详情</button>
+                </td>
+              </tr>
+            `;
+          });
+          serviceObjectsHtml += `
+                </tbody>
+              </table>
+            </div>
+          `;
+        } else {
+          serviceObjectsHtml = '<p class="text-muted">暂无负责的服务对象</p>';
+        }
+        
+        const basicInfoHtml = `
+          <div class="row">
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">姓名</label>
+                <div class="form-control-plaintext">${caregiver.name}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">联系电话</label>
+                <div class="form-control-plaintext">${caregiver.phone}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">身份证号</label>
+                <div class="form-control-plaintext">${caregiver.idCard}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">负责服务对象总数</label>
+                <div class="form-control-plaintext">${caregiver.serviceObjects ? caregiver.serviceObjects.length : 0}人</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">总计可享受工时</label>
+                <div class="form-control-plaintext">${caregiver.totalEnjoyHours}小时</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">已服务工时</label>
+                <div class="form-control-plaintext">${caregiver.servedHours}小时</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">剩余工时</label>
+                <div class="form-control-plaintext">${caregiver.remainHours}小时</div>
+              </div>
+            </div>
+            <div class="col-md-12">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">负责的服务对象数据</label>
+                ${serviceObjectsHtml}
+              </div>
+            </div>
+          </div>
+        `;
+        
+        const archiveHtml = generateCaregiverArchiveHtml(caregiverId);
+        
+        $('#caregiverDetailModalTitle').text(`护理员详情 - ${caregiver.name}`);
+        $('#caregiverDetailBody').html(basicInfoHtml);
+        $('#caregiverArchiveBody').html(archiveHtml);
+        caregiverDetailModal.show();
+      }
+      
+      function showCaregiverArchive(caregiverId) {
+        const caregiver = mockCaregiverDetailData[caregiverId];
+        if (!caregiver) return;
+        
+        // 显示详情模态框并切换到档案标签页
+        $('#caregiverDetailModalTitle').text(`护理员详情 - ${caregiver.name}`);
+        const basicInfoHtml = `
+          <div class="row">
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">姓名</label>
+                <div class="form-control-plaintext">${caregiver.name}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">联系电话</label>
+                <div class="form-control-plaintext">${caregiver.phone}</div>
+              </div>
+            </div>
+          </div>
+        `;
+        $('#caregiverDetailBody').html(basicInfoHtml);
+        $('#caregiverArchiveBody').html(generateCaregiverArchiveHtml(caregiverId));
+        caregiverDetailModal.show();
+        setTimeout(() => {
+          $('#caregiver-archive-info-tab').click();
+        }, 300);
+      }
+      
+      // 护理员详情和档案链接事件
+      $(document).on('click', '.caregiver-detail-link', function(e) {
+        e.stopPropagation();
+        const caregiverId = parseInt($(this).data('id'));
+        showCaregiverDetail(caregiverId);
+      });
+      
+      $(document).on('click', '.caregiver-archive-link', function(e) {
+        e.stopPropagation();
+        const caregiverId = parseInt($(this).data('id'));
+        showCaregiverArchive(caregiverId);
+      });
+      
+      // 护理员展开/折叠按钮
+      $('.expand-btn').click(function() {
+        const id = $(this).data('id');
+        const $detail = $(`#caregiver${id}Detail`);
+        
+        if ($detail.hasClass('d-none')) {
+          $detail.removeClass('d-none');
+          $(this).text('折叠');
+        } else {
+          $detail.addClass('d-none');
+          $(this).text('展开');
+        }
+      });
+      
+      // 数据项悬停弹窗（使用事件委托）
+      $(document).on('click', '.data-item', function() {
+        const dataId = $(this).data('id');
+        if (!dataId) return;
+        
+        // 解析ID（格式：caregiverId-date）
+        const parts = dataId.split('-');
+        const caregiverId = parts[0];
+        const date = parts[1];
+        const month = $('#caregiverMonth').val() || new Date().toISOString().slice(0,7);
+        
+        // 设置弹窗标题
+        $('#detailModalTitle').text(`计划服务人数详情（${month}月${date}日）`);
+        
+        // 模拟加载详情数据（实际项目中应调用API）
+        const detailData = [
+          { name: '陈一', level: '一级', date: `${month}-${String(date).padStart(2, '0')}`, duration: 2 },
+          { name: '郑三', level: '三级', date: `${month}-${String(date).padStart(2, '0')}`, duration: 2 },
+          { name: '孙七', level: '一级', date: `${month}-${String(date).padStart(2, '0')}`, duration: 2 }
+        ];
+        
+        let detailHtml = '<div class="detail-title">李护理' + month + '月' + date + '日计划服务对象</div>';
+        detailHtml += '<table class="detail-table"><thead><tr><th>姓名</th><th>失能等级</th><th>服务日期</th><th>计划时长（小时）</th></tr></thead><tbody>';
+        
+        detailData.forEach(item => {
+          detailHtml += `<tr><td>${item.name}</td><td>${item.level}</td><td>${item.date}</td><td>${item.duration}</td></tr>`;
+        });
+        
+        detailHtml += '</tbody></table>';
+        $('.detail-modal .modal-body').html(detailHtml);
+        
+        dataDetailModal.show();
+      });
+      
+      // 导出数据按钮点击事件
+      $('#exportObjectKanban, #exportCaregiverKanban, #exportOperationKanban').click(function() {
+        const btnId = $(this).attr('id');
+        let fileName = '';
+        let tableId = '';
+        
+        if (btnId === 'exportObjectKanban') {
+          fileName = `全机构服务对象看板数据_${$('#objectMonth').val() || new Date().toISOString().slice(0,7)}.xlsx`;
+          // 实际项目中应导出服务对象看板的所有数据
+        } else if (btnId === 'exportCaregiverKanban') {
+          fileName = `全机构护理员看板数据_${$('#caregiverMonth').val() || new Date().toISOString().slice(0,7)}.xlsx`;
+          // 实际项目中应导出护理员看板的所有数据
+        } else {
+          fileName = `全机构运营总体看板数据_${$('#operationMonth').val() || new Date().toISOString().slice(0,7)}.xlsx`;
+          // 实际项目中应导出运营总体看板的所有数据
+        }
+        
+        try {
+          // 模拟导出（实际项目中应使用XLSX库导出真实数据）
+          showMessage('成功', `正在导出数据：${fileName}`, 'success');
+          // 实际导出代码示例：
+          // const wb = XLSX.utils.book_new();
+          // const ws = XLSX.utils.table_to_sheet(document.getElementById(tableId));
+          // XLSX.utils.book_append_sheet(wb, ws, '数据');
+          // XLSX.writeFile(wb, fileName);
+        } catch (e) {
+          showMessage('错误', '导出失败，请重试', 'error');
+        }
+      });
+      
+      // 刷新按钮点击事件
+      $('#refreshObjectKanban, #refreshCaregiverKanban, #refreshOperationKanban').click(function() {
+        showMessage('提示', '正在刷新看板数据...', 'info');
+        // 实际项目中应重新加载数据
+        setTimeout(() => {
+          showMessage('成功', '数据已更新至最新状态', 'success');
+        }, 1000);
+      });
+      
+      // 服务对象看板筛选事件
+      $('#objectStatus, #disabilityLevel, #objectRegion, #objectMonth').change(function() {
+        // 实际项目中应重新加载筛选后的数据
+        const month = $('#objectMonth').val();
+        const status = $('#objectStatus option:selected').text();
+        const level = $('#disabilityLevel option:selected').text();
+        const region = $('#objectRegion option:selected').text();
+        
+        // 模拟筛选逻辑
+        console.log(`筛选条件：月份=${month}, 状态=${status}, 等级=${level}, 区域=${region}`);
+        // 实际项目中应调用API重新加载数据
+      });
+      
+      // 护理员看板筛选事件
+      $('#caregiverName, #caregiverLeader, #caregiverStatus, #caregiverMonth').change(function() {
+        // 实际项目中应重新加载筛选后的数据
+        const month = $('#caregiverMonth').val();
+        const name = $('#caregiverName').val() || '不限';
+        const leader = $('#caregiverLeader option:selected').text();
+        const status = $('#caregiverStatus option:selected').text();
+        
+        // 模拟筛选逻辑
+        console.log(`筛选条件：月份=${month}, 姓名=${name}, 主管=${leader}, 状态=${status}`);
+        // 实际项目中应调用API重新加载数据
+      });
+      
+      // 运营总体看板筛选事件
+      $('#areaType, #operationMonth').change(function() {
+        // 实际项目中应重新加载筛选后的数据
+        const month = $('#operationMonth').val();
+        const areaType = $('#areaType option:selected').text();
+        
+        // 模拟筛选逻辑
+        console.log(`筛选条件：月份=${month}, 区域类型=${areaType}`);
+        // 实际项目中应调用API重新加载数据
+      });
+      
+      // 任务块悬停显示详情（使用事件委托，支持动态生成的内容）
+      $(document).on('mouseenter', '.task-block', function(e) {
+        const title = $(this).attr('title');
+        if (title) {
+          // 创建工具提示
+          const tooltip = $('<div class="task-tooltip">' + title + '</div>');
+          $('body').append(tooltip);
+          
+          const offset = $(this).offset();
+          tooltip.css({
+            top: offset.top - tooltip.outerHeight() - 10,
+            left: offset.left + ($(this).outerWidth() / 2) - (tooltip.outerWidth() / 2)
+          });
+        }
+      });
+      
+      $(document).on('mouseleave', '.task-block', function() {
+        $('.task-tooltip').remove();
+      });
+      
+      // 渲染时间轴日历视图
+      function renderObjectCalendar(month) {
+        const monthDate = month ? new Date(month + '-01') : new Date();
+        const year = monthDate.getFullYear();
+        const monthNum = monthDate.getMonth();
+        const daysInMonth = new Date(year, monthNum + 1, 0).getDate();
+        
+        // 生成时间轴（8:00-18:00，每30分钟一个刻度）
+        const timeSlots = [];
+        for (let hour = 8; hour < 18; hour++) {
+          timeSlots.push(`${String(hour).padStart(2, '0')}:00`);
+          timeSlots.push(`${String(hour).padStart(2, '0')}:30`);
+        }
+        
+        // 模拟服务对象工单数据
+        const mockWorkOrders = [
+          {
+            objectName: '陈一',
+            objectId: 1,
+            orders: [
+              { date: 1, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 3, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 5, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 7, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 9, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 11, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 13, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 15, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 17, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 19, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 21, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 23, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 25, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 27, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' },
+              { date: 29, startTime: '08:00', endTime: '10:00', duration: 120, caregiver: '李护理', package: '基础套餐', status: 'completed' }
+            ]
+          },
+          {
+            objectName: '吴二',
+            objectId: 2,
+            orders: [
+              { date: 2, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'completed' },
+              { date: 4, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'completed' },
+              { date: 6, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'completed' },
+              { date: 8, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'completed' },
+              { date: 10, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'completed' },
+              { date: 12, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'completed' },
+              { date: 14, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'completed' },
+              { date: 16, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'completed' },
+              { date: 18, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'completed' },
+              { date: 20, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'completed' },
+              { date: 22, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'expired' },
+              { date: 24, startTime: '09:00', endTime: '11:30', duration: 150, caregiver: '王护理', package: '进阶套餐', status: 'unstarted' }
+            ]
+          },
+          {
+            objectName: '孙七',
+            objectId: 7,
+            orders: [
+              { date: 1, startTime: '14:00', endTime: '16:00', duration: 120, caregiver: '张护理', package: '基础套餐', status: 'completed' },
+              { date: 5, startTime: '14:00', endTime: '16:00', duration: 120, caregiver: '张护理', package: '基础套餐', status: 'completed' }
+            ]
+          }
+        ];
+        
+        // 生成表头
+        let headerHtml = '<tr class="timeline-header-row">';
+        headerHtml += '<th class="timeline-time-col">时间</th>';
+        headerHtml += '<th class="timeline-object-col">服务对象</th>';
+        for (let day = 1; day <= daysInMonth; day++) {
+          headerHtml += `<th class="timeline-date-col">${day}</th>`;
+        }
+        headerHtml += '</tr>';
+        $('#timelineHeader').html(headerHtml);
+        
+        // 生成时间轴行 - 每个时间段一行，显示该时间段的服务安排
+        let bodyHtml = '';
+        const objectNamesByTime = {}; // 记录每个时间段对应的服务对象名称
+        
+        // 为每个时间段生成行
+        timeSlots.forEach((time, timeIndex) => {
+          bodyHtml += `<tr class="timeline-time-row" data-time="${time}">`;
+          bodyHtml += `<td class="timeline-time-cell">${time}</td>`;
+          
+          // 收集该时间段的服务对象名称
+          const objectsAtThisTime = [];
+          mockWorkOrders.forEach(obj => {
+            obj.orders.forEach(order => {
+              if (order.startTime && order.endTime) {
+                const orderStart = timeSlots.indexOf(order.startTime);
+                const orderEnd = timeSlots.indexOf(order.endTime);
+                if (orderStart >= 0 && orderEnd >= 0 && timeIndex >= orderStart && timeIndex < orderEnd) {
+                  if (!objectsAtThisTime.includes(obj.objectName)) {
+                    objectsAtThisTime.push(obj.objectName);
+                  }
+                }
+              }
+            });
+          });
+          
+          bodyHtml += `<td class="timeline-object-cell">${objectsAtThisTime.length > 0 ? '<strong>' + objectsAtThisTime.join('、') + '</strong>' : ''}</td>`;
+          
+          // 为每个日期生成单元格
+          for (let day = 1; day <= daysInMonth; day++) {
+            bodyHtml += `<td class="timeline-date-cell" data-date="${day}" data-time="${time}" style="height: 50px; position: relative;">`;
+            
+            // 查找该日期该时间段开始的服务安排
+            const ordersAtStart = [];
+            mockWorkOrders.forEach(obj => {
+              const order = obj.orders.find(o => {
+                if (o.date !== day) return false;
+                if (!o.startTime || !o.endTime) return false;
+                
+                const orderStart = timeSlots.indexOf(o.startTime);
+                return orderStart >= 0 && timeIndex === orderStart;
+              });
+              
+              if (order) {
+                ordersAtStart.push({ obj, order });
+              }
+            });
+            
+            // 显示该时间段开始的服务块
+            ordersAtStart.forEach((item, index) => {
+              const { obj, order } = item;
+              const orderStart = timeSlots.indexOf(order.startTime);
+              const orderEnd = timeSlots.indexOf(order.endTime);
+              const slotCount = orderEnd - orderStart;
+              
+              if (slotCount > 0) {
+                const statusClass = order.status === 'completed' ? 'completed' : 
+                                    order.status === 'expired' ? 'expired' : 'unstarted';
+                const title = `服务对象：${obj.objectName} | 排单员：${order.caregiver} | 时间：${order.startTime}-${order.endTime} | 时长：${order.duration}分钟`;
+                
+                // 如果同一时间段有多个服务，并排显示
+                const leftPercent = ordersAtStart.length > 1 ? (index / ordersAtStart.length) * 100 : 0;
+                const widthPercent = ordersAtStart.length > 1 ? (100 / ordersAtStart.length) - 2 : 100;
+                
+                bodyHtml += `<div class="time-block ${statusClass}" 
+                                  title="${title}"
+                                  style="height: ${slotCount * 50}px; top: 0; left: ${leftPercent}%; width: ${widthPercent}%;">
+                                <div class="block-caregiver">${order.caregiver}</div>
+                                <div class="block-object">${obj.objectName}</div>
+                                <div class="block-duration">${order.duration}分钟</div>
+                              </div>`;
+              }
+            });
+            
+            bodyHtml += '</td>';
+          }
+          
+          bodyHtml += '</tr>';
+        });
+        
+        $('#timelineBody').html(bodyHtml);
+      }
+      
+      // 初始化日历视图
+      renderObjectCalendar($('#objectMonth').val());
+      
+      // 月份变化时重新渲染日历
+      $('#objectMonth').change(function() {
+        renderObjectCalendar($(this).val());
+      });
+      
+      // 服务对象点击事件 - 高亮对应的日历行
+      $(document).on('click', '.object-item[data-object-id]', function() {
+        const objectId = $(this).data('object-id');
+        const objectName = $(this).data('object-name');
+        
+        // 移除所有选中状态
+        $('.object-item').removeClass('selected');
+        $('.calendar-row').removeClass('selected');
+        
+        // 添加当前选中状态
+        $(this).addClass('selected');
+        $(`.calendar-row[data-object-id="${objectId}"]`).addClass('selected');
+        
+        // 滚动到对应的日历行
+        const $targetRow = $(`.calendar-row[data-object-id="${objectId}"]`);
+        if ($targetRow.length) {
+          $('.calendar-view').animate({
+            scrollTop: $targetRow.offset().top - $('.calendar-view').offset().top + $('.calendar-view').scrollTop() - 50
+          }, 300);
+        }
+      });
+      
+      // 日历行点击事件 - 高亮对应的服务对象
+      $(document).on('click', '.calendar-row', function() {
+        const objectId = $(this).data('object-id');
+        
+        // 移除所有选中状态
+        $('.object-item').removeClass('selected');
+        $('.calendar-row').removeClass('selected');
+        
+        // 添加当前选中状态
+        $(this).addClass('selected');
+        $(`.object-item[data-object-id="${objectId}"]`).addClass('selected');
+        
+        // 滚动到对应的服务对象
+        const $targetItem = $(`.object-item[data-object-id="${objectId}"]`);
+        if ($targetItem.length) {
+          $('.region-list').animate({
+            scrollTop: $targetItem.offset().top - $('.region-list').offset().top + $('.region-list').scrollTop() - 20
+          }, 300);
+        }
+      });
+      
+      // 渲染护理员看板数据
+      function renderCaregiverKanban(month) {
+        // 模拟护理员数据
+        const mockCaregiverData = {
+          '1': { // 李护理
+            name: '李护理',
+            month: month || '2024-09',
+            dailyData: [
+              { date: 1, plannedCount: 3, plannedHours: 6, normalCount: 3, normalHours: 6, abnormalCount: 0, abnormalHours: 0, voidCount: 0, voidHours: 0 },
+              { date: 3, plannedCount: 3, plannedHours: 6, normalCount: 3, normalHours: 6, abnormalCount: 0, abnormalHours: 0, voidCount: 0, voidHours: 0 },
+              { date: 5, plannedCount: 3, plannedHours: 6, normalCount: 2, normalHours: 4, abnormalCount: 1, abnormalHours: 2, voidCount: 0, voidHours: 0 }
+            ],
+            totalPlannedCount: 60,
+            totalPlannedHours: 120,
+            totalNormalCount: 58,
+            totalNormalHours: 116,
+            totalAbnormalCount: 2,
+            totalAbnormalHours: 4,
+            totalVoidCount: 0,
+            totalVoidHours: 0
+          }
+        };
+        
+        // 模拟负荷排名数据
+        const loadRankingData = [
+          { name: '李护理', hours: 116, rate: 96.7 },
+          { name: '王护理', hours: 105, rate: 87.5 },
+          { name: '张护理', hours: 88, rate: 73.3 },
+          { name: '赵护理', hours: 20, rate: 16.7 }
+        ];
+        
+        // 渲染负荷排名
+        let rankingHtml = '';
+        loadRankingData.forEach((item, index) => {
+          rankingHtml += `
+            <li class="ranking-item">
+              <span class="ranking-num">${index + 1}</span>
+              <span class="ranking-name">${item.name}</span>
+              <span class="ranking-value">${item.hours}小时（负荷率${item.rate}%）</span>
+            </li>
+          `;
+        });
+        $('#loadRankingList').html(rankingHtml);
+        $('#loadRankingTitle').text(`全机构护理员${month ? month.split('-')[1] : '9'}月负荷排名（按实际时长）`);
+        
+        // 渲染汇总数据
+        const summaryHtml = `
+          <thead>
+            <tr>
+              <th>统计项</th>
+              <th>数值</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>总计划服务时长</td>
+              <td><strong>480小时</strong></td>
+              <td>全机构4名护理员月度计划总和</td>
+            </tr>
+            <tr>
+              <td>总实际服务时长</td>
+              <td><strong>329小时</strong></td>
+              <td>正常工单+异常工单时长总和</td>
+            </tr>
+            <tr>
+              <td>异常工单占比</td>
+              <td><strong>3.1%</strong></td>
+              <td>异常工单数/总工单数</td>
+            </tr>
+            <tr>
+              <td>平均负荷率</td>
+              <td><strong>68.5%</strong></td>
+              <td>总实际时长/总计划时长</td>
+            </tr>
+          </tbody>
+        `;
+        $('#caregiverSummaryTable').html(summaryHtml);
+        $('#caregiverSummaryTitle').text(`全机构护理员${month ? month.split('-')[1] : '9'}月数据汇总`);
+      }
+      
+      // 护理员点击事件 - 显示该护理员的数据
+      $(document).on('click', '.caregiver-item', function() {
+        const caregiverId = $(this).attr('id').replace('caregiver', '');
+        const month = $('#caregiverMonth').val() || '2024-09';
+        const caregiverName = $(this).find('.caregiver-info span').first().text();
+        
+        $('#caregiverDataTitle').text(`${caregiverName} - ${month}年${month.split('-')[1]}月数据`);
+        
+        // 模拟生成该护理员的月度数据表格
+        const monthDate = new Date(month + '-01');
+        const daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
+        
+        let tableHtml = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>计划服务人数</th>
+                <th>计划服务时长（小时）</th>
+                <th>正常工单数</th>
+                <th>正常时长（小时）</th>
+                <th>异常工单数</th>
+                <th>异常时长（小时）</th>
+                <th>作废工单数</th>
+                <th>作废时长（小时）</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+        
+        let totalPlannedCount = 0, totalPlannedHours = 0;
+        let totalNormalCount = 0, totalNormalHours = 0;
+        let totalAbnormalCount = 0, totalAbnormalHours = 0;
+        let totalVoidCount = 0, totalVoidHours = 0;
+        
+        for (let day = 1; day <= daysInMonth; day++) {
+          // 模拟数据：奇数日有服务
+          const hasService = day % 2 === 1;
+          const plannedCount = hasService ? 3 : 0;
+          const plannedHours = hasService ? 6 : 0;
+          const normalCount = hasService ? (day === 5 ? 2 : 3) : 0;
+          const normalHours = hasService ? (day === 5 ? 4 : 6) : 0;
+          const abnormalCount = hasService && day === 5 ? 1 : 0;
+          const abnormalHours = hasService && day === 5 ? 2 : 0;
+          
+          totalPlannedCount += plannedCount;
+          totalPlannedHours += plannedHours;
+          totalNormalCount += normalCount;
+          totalNormalHours += normalHours;
+          totalAbnormalCount += abnormalCount;
+          totalAbnormalHours += abnormalHours;
+          
+          const dataId = hasService ? `data-id="${caregiverId}-${day}"` : '';
+          const dataItemClass = hasService ? 'data-item' : '';
+          
+          tableHtml += `
+            <tr>
+              <td>${month.split('-')[1]}/${day}</td>
+              <td class="${dataItemClass}" ${dataId}>${plannedCount}</td>
+              <td>${plannedHours}</td>
+              <td>${normalCount}</td>
+              <td>${normalHours}</td>
+              <td>${abnormalCount}</td>
+              <td>${abnormalHours}</td>
+              <td>${totalVoidCount}</td>
+              <td>${totalVoidHours}</td>
+            </tr>
+          `;
+        }
+        
+        tableHtml += `
+            <tr class="table-primary">
+              <td><strong>月度合计</strong></td>
+              <td><strong>${totalPlannedCount}</strong></td>
+              <td><strong>${totalPlannedHours}</strong></td>
+              <td><strong>${totalNormalCount}</strong></td>
+              <td><strong>${totalNormalHours}</strong></td>
+              <td><strong>${totalAbnormalCount}</strong></td>
+              <td><strong>${totalAbnormalHours}</strong></td>
+              <td><strong>${totalVoidCount}</strong></td>
+              <td><strong>${totalVoidHours}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        `;
+        
+        $('#caregiverDataTable').html(tableHtml);
+      });
+      
+      // 初始化护理员看板
+      renderCaregiverKanban($('#caregiverMonth').val());
+      
+      // 月份变化时重新渲染
+      $('#caregiverMonth').change(function() {
+        renderCaregiverKanban($(this).val());
+      });
+      
+      // 渲染运营总体看板
+      function renderOperationKanban(month) {
+        // 模拟区域数据
+        const areaData = [
+          { name: '绍兴市嵊州市-甘霖镇', serviceableCount: 10, totalHours: 240, completedHours: 238, rate: 99.1, isFocus: false },
+          { name: '绍兴市嵊州市-石璜镇', serviceableCount: 12, totalHours: 280, completedHours: 275, rate: 98.2, isFocus: false },
+          { name: '绍兴市嵊州市-长乐镇', serviceableCount: 8, totalHours: 200, completedHours: 171, rate: 85.5, isFocus: true },
+          { name: '绍兴市嵊州市-崇仁镇', serviceableCount: 5, totalHours: 120, completedHours: 94, rate: 78.3, isFocus: true }
+        ];
+        
+        // 计算全机构汇总
+        const totalServiceableCount = areaData.reduce((sum, a) => sum + a.serviceableCount, 0);
+        const totalHours = areaData.reduce((sum, a) => sum + a.totalHours, 0);
+        const totalCompletedHours = areaData.reduce((sum, a) => sum + a.completedHours, 0);
+        const totalRate = totalHours > 0 ? ((totalCompletedHours / totalHours) * 100).toFixed(1) : 0;
+        
+        // 渲染区域数据卡片
+        let cardsHtml = '';
+        areaData.forEach((area, index) => {
+          cardsHtml += `
+            <div class="data-card area-card" data-region="${area.name}">
+              <div class="data-card-header">${area.name}${area.isFocus ? ' <span class="area-tag">特别关注</span>' : ''}</div>
+              <div class="data-card-value">${area.serviceableCount}</div>
+              <div class="data-card-desc">可服务人数（正常状态）</div>
+              <div class="data-card-value mt-2">${area.totalHours}小时</div>
+              <div class="data-card-desc">总计可服务时长</div>
+              <div class="data-card-value mt-2 completion-rate">${area.rate}%</div>
+              <div class="data-card-desc">完成率</div>
+            </div>
+          `;
+        });
+        
+        // 添加全机构汇总卡片
+        cardsHtml += `
+          <div class="data-card total-summary-card">
+            <div class="data-card-header">全机构汇总</div>
+            <div class="data-card-value">${totalServiceableCount}</div>
+            <div class="data-card-desc">总可服务人数（正常状态）</div>
+            <div class="data-card-value mt-2">${totalHours}小时</div>
+            <div class="data-card-desc">总可服务时长</div>
+            <div class="data-card-value mt-2 completion-rate">${totalRate}%</div>
+            <div class="data-card-desc">整体完成率</div>
+          </div>
+        `;
+        
+        $('#areaDataCards').html(cardsHtml);
+        
+        // 按完成率排序
+        const sortedAreas = [...areaData].sort((a, b) => b.rate - a.rate);
+        
+        // 渲染区域完成率排名
+        let rankingHtml = '';
+        sortedAreas.forEach((area, index) => {
+          rankingHtml += `
+            <li class="ranking-item">
+              <span class="ranking-num">${index + 1}</span>
+              <span class="ranking-name">${area.name}${area.isFocus ? ' <span class="area-tag">特别关注</span>' : ''}</span>
+              <span class="ranking-value">${area.rate}%</span>
+            </li>
+          `;
+        });
+        $('#areaRankingList').html(rankingHtml);
+        $('#areaRankingTitle').text(`区域完成率排名（${month || '2024-09'}）`);
+      }
+      
+      // 初始化运营总体看板
+      renderOperationKanban($('#operationMonth').val());
+      
+      // 月份变化时重新渲染
+      $('#operationMonth').change(function() {
+        renderOperationKanban($(this).val());
+      });
+      
+      // 区域卡片点击事件（跳转到服务对象看板）
+      $(document).on('click', '.area-card', function() {
+        const region = $(this).data('region');
+        if (region) {
+          jumpToObjectKanban(region);
+        }
+      });
+    });
+    
+    // 跳转至指定区域的服务对象看板
+    function jumpToObjectKanban(region) {
+      // 切换到服务对象看板标签
+      const objectTab = new bootstrap.Tab($('#object-tab')[0]);
+      objectTab.show();
+      
+      // 设置区域筛选条件
+      $('#objectRegion').val(region);
+      
+      // 触发筛选
+      $('#objectRegion').trigger('change');
+      
+      // 滚动到顶部
+      $('html, body').animate({ scrollTop: 0 }, 300);
+      
+      showMessage('提示', `已跳转至【${region}】的服务对象看板`, 'info');
+    }
+  </script>
+</body>
+</html>
